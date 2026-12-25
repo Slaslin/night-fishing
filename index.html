@@ -327,7 +327,10 @@ function makeCat(){const g=new THREE.Group();const fur=new THREE.MeshStandardMat
  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.028,8,8),new THREE.MeshBasicMaterial({color:0xe56b8c}));
  nose.position.set(0.70,0.54,0);g.add(nose);
  const legs=[];[[-0.26,-0.15],[-0.26,0.15],[0.26,-0.15],[0.26,0.15]].forEach(([x,z])=>{
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.2,3,8),fur);leg.position.set(x,0.16,z);g.add(leg);legs.push(leg);});
+  const hip=new THREE.Group();hip.position.set(x,0.34,z);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.062,0.2,3,8),fur);leg.position.y=-0.17;hip.add(leg);
+  const paw=new THREE.Mesh(new THREE.SphereGeometry(0.072,10,8),cream);paw.position.set(0.035,-0.315,0);paw.scale.set(1.3,0.55,1);hip.add(paw);
+  g.add(hip);legs.push(hip);});
  const tail=new THREE.Group();tail.position.set(-0.4,0.44,0);
  const tm=new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.42,3,8),fur);tm.position.y=0.26;tail.add(tm);
  const tip=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),cream);tip.position.y=0.52;tail.add(tip);g.add(tail);
@@ -335,8 +338,6 @@ function makeCat(){const g=new THREE.Group();const fur=new THREE.MeshStandardMat
   st.position.set(0.18-i*0.17,0.36,0);st.scale.set(1,1,0.88);st.rotation.y=Math.PI/2;g.add(st);}
  [-1,1].forEach(s2=>{for(let wI=0;wI<3;wI++){const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,0.3,3),new THREE.MeshBasicMaterial({color:0xffffff}));
    wh.position.set(0.68,0.54+(wI-1)*0.035,s2*0.16);wh.rotation.x=Math.PI/2+s2*(0.25+wI*0.22);wh.rotation.z=0.35;g.add(wh);}});
- legs.forEach(l=>{const paw=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),cream);
-  paw.position.set(l.position.x+0.04,0.045,l.position.z);paw.scale.set(1.25,0.55,1);g.add(paw);});
  g.userData={legs,tail,head};return g;}
 function makeDog(){const g=new THREE.Group();const fur=new THREE.MeshStandardMaterial({color:0xb07a45,roughness:0.95});
  const cream=new THREE.MeshStandardMaterial({color:0xf3e2c8,roughness:0.95});
@@ -352,7 +353,10 @@ function makeDog(){const g=new THREE.Group();const fur=new THREE.MeshStandardMat
  const collar=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.04,8,20),new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.6}));
  collar.position.set(0.36,0.62,0);collar.rotation.y=Math.PI/2;collar.rotation.x=0.25;g.add(collar);
  const legs=[];[[-0.3,-0.17],[-0.3,0.17],[0.3,-0.17],[0.3,0.17]].forEach(([x,z])=>{
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.26,3,8),fur);leg.position.set(x,0.2,z);g.add(leg);legs.push(leg);});
+  const hip=new THREE.Group();hip.position.set(x,0.44,z);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.072,0.26,3,8),fur);leg.position.y=-0.2;hip.add(leg);
+  const paw=new THREE.Mesh(new THREE.SphereGeometry(0.082,10,8),cream);paw.position.set(0.04,-0.385,0);paw.scale.set(1.3,0.55,1);hip.add(paw);
+  g.add(hip);legs.push(hip);});
  const tail=new THREE.Group();tail.position.set(-0.46,0.56,0);
  const tm=new THREE.Mesh(new THREE.CapsuleGeometry(0.06,0.34,3,8),fur);tm.position.y=0.2;tail.add(tm);g.add(tail);
  [[-0.12,0.62,0.22,0.17],[0.22,0.5,-0.26,0.13],[-0.34,0.45,-0.2,0.12]].forEach(([x,y,z,r])=>{
@@ -360,14 +364,43 @@ function makeDog(){const g=new THREE.Group();const fur=new THREE.MeshStandardMat
   spot.position.set(x,y,z);spot.scale.set(1,0.8,0.45);g.add(spot);});
  const tongue=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.1,3,8),new THREE.MeshStandardMaterial({color:0xe56b8c,roughness:0.6}));
  tongue.position.set(0.86,0.48,0);tongue.rotation.z=0.7;g.add(tongue);
- legs.forEach(l=>{const paw=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),cream);
-  paw.position.set(l.position.x+0.05,0.05,l.position.z);paw.scale.set(1.3,0.55,1);g.add(paw);});
  g.userData={legs,tail,head};return g;}
 const cat=makeCat();cat.position.set(3.6,0.32,4.4);scene.add(cat);
 const dog=makeDog();dog.position.set(4.8,0.32,5.2);scene.add(dog);
 let catMode='play',catT=0,affection=0;
 function say(text,ms=2600){const b=$('bubble');b.textContent=text;b.classList.add('show');
  clearTimeout(say._t);say._t=setTimeout(()=>b.classList.remove('show'),ms);}
+// first-person seated legs + bucket
+const playerLegs=new THREE.Group();
+(function(){const pants=new THREE.MeshStandardMaterial({color:0x3b4a63,roughness:0.95});
+ const shoeM=new THREE.MeshStandardMaterial({color:0xe8e4da,roughness:0.7});
+ const soleM=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.8});
+ [-1,1].forEach(s=>{const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(0.17,0.62,6,14),pants);
+  thigh.position.set(s*0.34,0.52,0.1);thigh.rotation.x=Math.PI/2.25;thigh.castShadow=true;playerLegs.add(thigh);
+  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(0.125,0.5,6,12),pants);
+  shin.position.set(s*0.37,0.18,-0.42);shin.rotation.x=0.22;playerLegs.add(shin);
+  const shoe=new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12),shoeM);
+  shoe.position.set(s*0.38,0.10,-0.72);shoe.scale.set(0.82,0.55,1.65);shoe.castShadow=true;playerLegs.add(shoe);
+  const sole=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.055,0.5),soleM);
+  sole.position.set(s*0.38,0.035,-0.72);playerLegs.add(sole);
+  const sock=new THREE.Mesh(new THREE.CylinderGeometry(0.105,0.115,0.14,12),shoeM);
+  sock.position.set(s*0.375,0.30,-0.50);playerLegs.add(sock);});
+ playerLegs.position.set(0,0.30,5.85);scene.add(playerLegs);})();
+const bucket=new THREE.Group();let bucketFish=[];
+(function(){const metal=new THREE.MeshStandardMaterial({color:0x9fb2bf,metalness:0.75,roughness:0.32,side:THREE.DoubleSide});
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.27,0.52,22,1,true),metal);body.position.y=0.26;body.castShadow=true;bucket.add(body);
+ const bottom=new THREE.Mesh(new THREE.CircleGeometry(0.27,22),metal);bottom.rotation.x=-Math.PI/2;bottom.position.y=0.015;bucket.add(bottom);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.022,8,28),metal);rim.rotation.x=Math.PI/2;rim.position.y=0.52;bucket.add(rim);
+ const waterTop=new THREE.Mesh(new THREE.CircleGeometry(0.325,22),new THREE.MeshStandardMaterial({color:0x2a7d8f,roughness:0.15,metalness:0.2}));
+ waterTop.rotation.x=-Math.PI/2;waterTop.position.y=0.44;bucket.add(waterTop);
+ const handleB=new THREE.Mesh(new THREE.TorusGeometry(0.33,0.016,6,24,Math.PI),metal);
+ handleB.position.y=0.52;handleB.rotation.z=0.5;bucket.add(handleB);
+ bucket.position.set(-1.25,0.32,4.75);scene.add(bucket);})();
+function addToBucket(f){const m=makeFish(f);m.scale.setScalar(0.5);
+ m.position.set(-1.25+(Math.random()-0.5)*0.25,0.78,4.75+(Math.random()-0.5)*0.25);
+ m.rotation.set(0.4,Math.random()*6.28,0.9);scene.add(m);bucketFish.push(m);
+ splash(-1.25,0.85,4.75,16,0xbfe8ff);}
+let neighborCycle={phase:'wait',t:2.5},neighborFish=null;
 // game
 const FISH=[
  {n:'小鲫鱼',e:'🐟',w:[0.1,0.6],s:10,r:30,c:0x9db8c4,b:[1.4,0.8,0.5]},{n:'青虾',e:'🦐',w:[0.02,0.1],s:15,r:20,c:0x7fc8a9,b:[1.2,0.7,0.4]},
@@ -407,7 +440,7 @@ function showCard(){const f=curFish,w=(f.w[0]+Math.random()*(f.w[1]-f.w[0])).toF
  $('cmeta').textContent=`${w} kg · +${pts} 分`+(combo>1?` · 连钓x${combo}`:'');
  $('card').classList.add('show');beep(f.rare?1560:920,0.18,'triangle',0.16);
  if(f.rare)setTimeout(()=>beep(2090,0.26,'triangle',0.16),150);
- splash(0.4,1.2,3.2,30,0xffe28a);
+ splash(0.4,1.2,3.2,30,0xffe28a);addToBucket(f);
  state='idle';bobber.visible=false;line.visible=false;$('tip').textContent='选好饵，点一下抛竿 🎣';
  setTimeout(()=>{$('card').classList.remove('show');if(fishMesh)fishMesh.visible=false;},1450);updateHud();
  const greet=f.rare?'哇！这条可稀罕了！':['上鱼啦！漂亮！','嘿，这条不小！','手气不错啊！','今晚鱼口真好！'][Math.random()*4|0];
@@ -491,7 +524,23 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  uwFish.forEach(f=>{f.position.x+=f.userData.dir*f.userData.sp*dt;
   f.position.y+=Math.sin(t*2+f.userData.ph)*dt*0.25;f.rotation.z=Math.sin(t*3.2+f.userData.ph)*0.14;
   if(f.position.x>17){f.userData.dir=-1;f.rotation.y=Math.PI;}if(f.position.x<-17){f.userData.dir=1;f.rotation.y=0;}});
- neighborArm.rotation.x=-0.85+Math.sin(t*1.1)*0.10;neighborRod.rotation.x=-1.02+Math.sin(t*1.1)*0.045;
+ neighborCycle.t-=dt;
+ if(neighborCycle.phase==='wait'){neighborArm.rotation.x=-0.85+Math.sin(t*1.1)*0.07;neighborRod.rotation.x=-1.02+Math.sin(t*1.1)*0.035;
+  if(neighborCycle.t<=0){neighborCycle={phase:'cast',t:0.9};}}
+ else if(neighborCycle.phase==='cast'){const k=1-neighborCycle.t/0.9;
+  neighborArm.rotation.x=-0.85-Math.sin(k*Math.PI)*0.75;neighborRod.rotation.x=-1.02-Math.sin(k*Math.PI)*0.85;
+  if(neighborCycle.t<=0)neighborCycle={phase:'wait2',t:2.5+Math.random()*3};}
+ else if(neighborCycle.phase==='wait2'){neighborArm.rotation.x=-0.85+Math.sin(t*1.3)*0.06;neighborRod.rotation.x=-1.02+Math.sin(t*2.2)*0.05;
+  if(neighborCycle.t<=0){neighborCycle={phase:'reel',t:1.6};
+   if(neighborFish)scene.remove(neighborFish);neighborFish=makeFish(FISH[Math.random()*6|0]);
+   neighborFish.scale.setScalar(0.75);scene.add(neighborFish);}}
+ else if(neighborCycle.phase==='reel'){const k=1-neighborCycle.t/1.6;
+  neighborArm.rotation.x=-0.85+Math.sin(t*13)*0.16;neighborRod.rotation.x=-1.35+Math.sin(t*9)*0.07;
+  if(neighborFish){neighborFish.position.lerpVectors(new THREE.Vector3(-5.6,0.1,-1.5),new THREE.Vector3(-4.35,1.15,2.9),k);
+   neighborFish.position.y+=Math.sin(k*Math.PI)*1.1;neighborFish.rotation.y=t*6;}
+  if(neighborCycle.t<=0){neighborCycle={phase:'wait',t:2+Math.random()*2.5};
+   if(neighborFish)neighborFish.visible=false;
+   if(Math.random()<0.5)say('🧑‍🌾 我也上鱼了，哈哈！');}}
  neighbor.position.y=0.30+Math.sin(t*1.6)*0.015;
  catT+=dt;
  if(catMode==='play'){const a=t*0.55;
@@ -499,14 +548,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   cat.rotation.y=-a-Math.PI/2+Math.PI;
   dog.position.set(4.1+Math.cos(a-0.85)*1.75,0.32+Math.abs(Math.sin(t*6.8+1))*0.07,4.9+Math.sin(a-0.85)*1.1);
   dog.rotation.y=-(a-0.85)-Math.PI/2+Math.PI;
-  cat.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*11+i*1.7)*0.7);
-  dog.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*12+i*1.7)*0.7);
+  cat.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(t*10.5+((i===0||i===3)?0:Math.PI))*0.62);cat.rotation.z=Math.sin(t*10.5)*0.045;cat.userData.head.position.y=0.58+Math.sin(t*10.5+1)*0.02;
+  dog.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(t*11.5+((i===0||i===3)?0:Math.PI))*0.6);dog.rotation.z=Math.sin(t*11.5)*0.04;dog.userData.head.position.y=0.68+Math.sin(t*11.5+1)*0.025;
   cat.userData.tail.rotation.z=Math.sin(t*4.5)*0.45;dog.userData.tail.rotation.z=Math.sin(t*9)*0.6;}
  else if(catMode==='steal'){const k=Math.min(catT/0.85,1);
   cat.position.lerpVectors(new THREE.Vector3(4.1,0.32,4.9),new THREE.Vector3(1.25,0.32,4.35),k);
   cat.rotation.y=2.35;
-  cat.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*15+i*1.7)*0.8);
-  if(k>=1&&catT<0.95){say('🐱 小猫叼走了你的鱼！追不上了…');beep(980,0.14,'triangle',0.12);vibrate(60);}
+  cat.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(t*15+((i===0||i===3)?0:Math.PI))*0.75);
+  if(k>=1&&catT<0.95){say('🐱 小猫叼走了桶里的鱼！追不上了…');if(bucketFish.length){const bf=bucketFish.pop();scene.remove(bf);}beep(980,0.14,'triangle',0.12);vibrate(60);}
   if(catT>1.5){catMode='play';}}
  else if(catMode==='eat'){cat.position.lerp(new THREE.Vector3(2.3,0.32,4.5),dt*3.5);cat.rotation.y=-2.2;
   cat.userData.head.rotation.z=Math.sin(t*7)*0.16;cat.userData.tail.rotation.z=Math.sin(t*6)*0.55;
