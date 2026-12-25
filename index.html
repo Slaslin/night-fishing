@@ -23,6 +23,9 @@ html,body{height:100%;overflow:hidden;background:#10222e;font-family:"PingFang S
 #end.show{display:flex}#end h1{font-size:32px}#end .score{font-size:62px;font-weight:800;color:#fcd34d}
 #end .title{font-size:20px;margin:8px 0 14px}#end .list{font-size:16px;line-height:1.9;margin-bottom:24px}
 #again{background:#f59e0b;color:#fff;border:none;font-size:21px;font-weight:700;padding:16px 56px;border-radius:999px}
+#bubble{position:fixed;left:6%;bottom:34%;background:#fff;color:#134e4a;font-weight:700;font-size:16px;padding:10px 16px;border-radius:16px;opacity:0;transition:opacity .3s;z-index:6;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#bubble.show{opacity:1}
+#feed{position:fixed;right:5%;bottom:26%;background:#ff7b9c;color:#fff;border:none;border-radius:999px;padding:13px 20px;font-size:17px;font-weight:800;display:none;z-index:7;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 #loading{position:fixed;inset:0;background:#10222e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;z-index:20}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -31,7 +34,7 @@ html,body{height:100%;overflow:hidden;background:#10222e;font-family:"PingFang S
 <canvas id="c"></canvas>
 <div id="hud"><div><div class="big" id="time">60</div><div class="small">秒</div></div>
 <div style="text-align:right"><div class="big" id="score">0</div><div class="small" id="count">已钓 0 条 · 图鉴 0/12</div></div></div>
-<div id="tip">选好饵，点一下抛竿 🎣</div>
+<div id="bubble"></div><button id="feed">🐱 喂小猫</button><div id="tip">选好饵，点一下抛竿 🎣</div>
 <div id="tension"><div class="zone"></div><div class="mark" id="tmark"></div></div>
 <div id="baits">
 <button class="bait on" data-b="0">🪱 蚯蚓</button><button class="bait" data-b="1">🌽 玉米</button><button class="bait" data-b="2">✨ 假饵</button>
@@ -101,7 +104,7 @@ fragmentShader:`varying vec3 vW;uniform float uTime;uniform vec3 uSun;
   vec3 R=reflect(-V,N);float spec=pow(max(dot(R,uSun),0.),240.);float glitter=pow(max(dot(R,uSun),0.),36.);
   col+=vec3(1.,.58,.28)*(spec*2.6+glitter*.30)*(0.55+n3);
   float dist=length(cameraPosition-vW);col=mix(col,vec3(.21,.31,.42),smoothstep(45.,190.,dist)*.72);
-  gl_FragColor=vec4(col,.965);}`}));
+  gl_FragColor=vec4(col,.78);}`}));
 water.rotation.x=-Math.PI/2;water.position.z=-70;scene.add(water);
 // terrain shore + hills
 const shore=new THREE.Mesh(new THREE.BoxGeometry(90,1.4,13),new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
@@ -138,7 +141,7 @@ pine(-7.4,3.2,1.7);pine(8.1,3.8,1.45);pine(-10.5,-1,2.0);pine(11.5,-2,1.9);
  const pl=new THREE.PointLight(0xffa54d,26,17,1.8);pl.position.set(0,2,3.2);g.add(pl);
  g.position.set(-13.5,0,-7);g.rotation.y=0.38;scene.add(g);})();
 // dock
-(function dock(){const g=new THREE.Group();const plankM=new THREE.MeshStandardMaterial({map:woodTex,roughness:0.95});
+(function dock(){return;const g=new THREE.Group();const plankM=new THREE.MeshStandardMaterial({map:woodTex,roughness:0.95});
  for(let i=0;i<13;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.13,0.62),plankM);
   p.position.set((Math.random()-0.5)*0.05,0.34,2.6-i*0.68);p.rotation.y=(Math.random()-0.5)*0.02;p.castShadow=p.receiveShadow=true;g.add(p);}
  [[-1.12,2.4],[1.12,2.4],[-1.12,-2.2],[1.12,-2.2],[-1.12,-5.4],[1.12,-5.4]].forEach(([x,z])=>{
@@ -259,6 +262,82 @@ function splash(x,y,z,n=26,color=0xdff4ff){const pos=new Float32Array(n*3),vel=[
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
  const p=new THREE.Points(g,new THREE.PointsMaterial({color,size:0.09,transparent:true,opacity:0.95,depthWrite:false}));
  p.userData={vel,life:0};scene.add(p);splashes.push(p);}
+// underwater life (visible through transparent water)
+const uwFish=[];
+for(let i=0;i<14;i++){const f=makeFish({c:[0x7fb3c8,0xd9a441,0x6f9e7a,0xc97b5a][i%4]});
+ f.scale.setScalar(0.55+Math.random()*0.7);f.position.set((Math.random()-0.5)*26,-0.55-Math.random()*0.5,-3-Math.random()*20);
+ f.userData={sp:0.5+Math.random()*0.9,dir:Math.random()<0.5?1:-1,ph:Math.random()*6.28};
+ f.rotation.y=f.userData.dir>0?0:Math.PI;scene.add(f);uwFish.push(f);}
+const kelpM=new THREE.MeshStandardMaterial({color:0x1e6b4a,roughness:0.9});
+for(let i=0;i<50;i++){const h=0.8+Math.random()*1.4;const k=new THREE.Mesh(new THREE.ConeGeometry(0.09,h,5),kelpM);
+ k.position.set((Math.random()-0.5)*30,-h/2+0.05,-2-Math.random()*22);k.rotation.z=(Math.random()-0.5)*0.4;scene.add(k);}
+// neighbor fisher
+const neighbor=new THREE.Group();let neighborArm,neighborRod;
+(function(){const skinM=new THREE.MeshStandardMaterial({color:0xd9a077,roughness:0.75});
+ const coat=new THREE.MeshStandardMaterial({color:0xd97742,roughness:0.9});
+ const pants=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.95});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.30,0.62,6,14),coat);body.position.y=1.02;body.castShadow=true;neighbor.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(0.26,20,16),skinM);head.position.y=1.78;head.castShadow=true;neighbor.add(head);
+ const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.46,0.07,20),new THREE.MeshStandardMaterial({color:0xe3c878,roughness:1}));
+ hat.position.y=1.97;neighbor.add(hat);
+ const hatTop=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.27,0.2,16),hat.material);hatTop.position.y=2.08;neighbor.add(hatTop);
+ [-1,1].forEach(s=>{const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.13,0.55,4,10),pants);
+  leg.position.set(s*0.17,0.42,0);leg.castShadow=true;neighbor.add(leg);
+  const boot=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.13,0.38),new THREE.MeshStandardMaterial({color:0x2e2a26}));
+  boot.position.set(s*0.17,0.07,-0.06);neighbor.add(boot);});
+ neighborArm=new THREE.Group();neighborArm.position.set(0.34,1.32,0);
+ const armM=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.5,4,10),coat);armM.position.y=-0.3;neighborArm.add(armM);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,10),skinM);hand.position.y=-0.62;neighborArm.add(hand);
+ neighborArm.rotation.x=-0.85;neighbor.add(neighborArm);
+ const armL=new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.5,4,10),coat);
+ armL.position.set(-0.4,1.05,-0.18);armL.rotation.x=-0.6;armL.rotation.z=0.25;neighbor.add(armL);
+ neighborRod=new THREE.Group();
+ const blank=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.026,4.3,8),new THREE.MeshStandardMaterial({color:0x374151,roughness:0.4,metalness:0.4}));
+ blank.position.y=2.15;neighborRod.add(blank);
+ neighborRod.position.set(0.38,0.78,-0.55);neighborRod.rotation.x=-1.02;neighborRod.rotation.z=-0.16;neighbor.add(neighborRod);
+ const stool=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.16,14),trunkM);stool.position.y=0.42;neighbor.add(stool);
+ neighbor.position.set(-4.7,0.02,1.6);neighbor.rotation.y=0.22;scene.add(neighbor);})();
+// cat & dog
+function makeCat(){const g=new THREE.Group();const fur=new THREE.MeshStandardMaterial({color:0xf0a860,roughness:0.95});
+ const cream=new THREE.MeshStandardMaterial({color:0xfff1dd,roughness:0.95});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(0.30,18,14),fur);body.scale.set(1.35,0.82,0.85);body.position.y=0.34;body.castShadow=true;g.add(body);
+ const chest=new THREE.Mesh(new THREE.SphereGeometry(0.24,16,12),cream);chest.position.set(0.26,0.30,0);chest.scale.set(0.8,0.85,0.8);g.add(chest);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),fur);head.position.set(0.46,0.58,0);head.castShadow=true;g.add(head);
+ [-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.ConeGeometry(0.10,0.2,4),fur);
+  ear.position.set(0.40,0.82,s*0.13);ear.rotation.x=s*0.18;g.add(ear);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(0.032,10,8),new THREE.MeshBasicMaterial({color:0x14202a}));
+  eye.position.set(0.66,0.62,s*0.10);g.add(eye);});
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(0.028,8,8),new THREE.MeshBasicMaterial({color:0xe56b8c}));
+ nose.position.set(0.70,0.54,0);g.add(nose);
+ const legs=[];[[-0.26,-0.15],[-0.26,0.15],[0.26,-0.15],[0.26,0.15]].forEach(([x,z])=>{
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.2,3,8),fur);leg.position.set(x,0.16,z);g.add(leg);legs.push(leg);});
+ const tail=new THREE.Group();tail.position.set(-0.4,0.44,0);
+ const tm=new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.42,3,8),fur);tm.position.y=0.26;tail.add(tm);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),cream);tip.position.y=0.52;tail.add(tip);g.add(tail);
+ g.userData={legs,tail,head};return g;}
+function makeDog(){const g=new THREE.Group();const fur=new THREE.MeshStandardMaterial({color:0xb07a45,roughness:0.95});
+ const cream=new THREE.MeshStandardMaterial({color:0xf3e2c8,roughness:0.95});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(0.34,18,14),fur);body.scale.set(1.4,0.85,0.85);body.position.y=0.42;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,20,16),fur);head.position.set(0.52,0.68,0);head.castShadow=true;g.add(head);
+ const snout=new THREE.Mesh(new THREE.SphereGeometry(0.16,14,12),cream);snout.position.set(0.76,0.60,0);snout.scale.set(1.1,0.75,0.8);g.add(snout);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:0x1c1c22}));
+ nose.position.set(0.92,0.64,0);g.add(nose);
+ [-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.24,3,9),new THREE.MeshStandardMaterial({color:0x7c4f2a,roughness:1}));
+  ear.position.set(0.44,0.72,s*0.24);ear.rotation.x=s*0.35;g.add(ear);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(0.036,10,8),new THREE.MeshBasicMaterial({color:0x14202a}));
+  eye.position.set(0.72,0.76,s*0.12);g.add(eye);});
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.04,8,20),new THREE.MeshStandardMaterial({color:0xc0392b,roughness:0.6}));
+ collar.position.set(0.36,0.62,0);collar.rotation.y=Math.PI/2;collar.rotation.x=0.25;g.add(collar);
+ const legs=[];[[-0.3,-0.17],[-0.3,0.17],[0.3,-0.17],[0.3,0.17]].forEach(([x,z])=>{
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.26,3,8),fur);leg.position.set(x,0.2,z);g.add(leg);legs.push(leg);});
+ const tail=new THREE.Group();tail.position.set(-0.46,0.56,0);
+ const tm=new THREE.Mesh(new THREE.CapsuleGeometry(0.06,0.34,3,8),fur);tm.position.y=0.2;tail.add(tm);g.add(tail);
+ g.userData={legs,tail,head};return g;}
+const cat=makeCat();cat.position.set(3.4,0.02,2.6);scene.add(cat);
+const dog=makeDog();dog.position.set(4.6,0.02,3.4);scene.add(dog);
+let catMode='play',catT=0,affection=0;
+function say(text,ms=2600){const b=$('bubble');b.textContent=text;b.classList.add('show');
+ clearTimeout(say._t);say._t=setTimeout(()=>b.classList.remove('show'),ms);}
 // game
 const FISH=[
  {n:'小鲫鱼',e:'🐟',w:[0.1,0.6],s:10,r:30,c:0x9db8c4,b:[1.4,0.8,0.5]},{n:'青虾',e:'🦐',w:[0.02,0.1],s:15,r:20,c:0x7fc8a9,b:[1.2,0.7,0.4]},
@@ -300,7 +379,11 @@ function showCard(){const f=curFish,w=(f.w[0]+Math.random()*(f.w[1]-f.w[0])).toF
  if(f.rare)setTimeout(()=>beep(2090,0.26,'triangle',0.16),150);
  splash(0.4,1.2,3.2,30,0xffe28a);
  state='idle';bobber.visible=false;line.visible=false;$('tip').textContent='选好饵，点一下抛竿 🎣';
- setTimeout(()=>{$('card').classList.remove('show');if(fishMesh)fishMesh.visible=false;},1450);updateHud();}
+ setTimeout(()=>{$('card').classList.remove('show');if(fishMesh)fishMesh.visible=false;},1450);updateHud();
+ const greet=f.rare?'哇！这条可稀罕了！':['上鱼啦！漂亮！','嘿，这条不小！','手气不错啊！','今晚鱼口真好！'][Math.random()*4|0];
+ setTimeout(()=>say('🧑‍🌾 '+greet),350);
+ if(Math.random()<0.22&&caught.length>0){catMode='steal';catT=0;}
+ else{$('feed').style.display='block';clearTimeout(window.__feedT);window.__feedT=setTimeout(()=>$('feed').style.display='none',5200);}}
 function endGame(){state='over';$('tension').style.display='none';const best=caught.slice().sort((a,b)=>b.pts-a.pts)[0];
  $('escore').textContent=score+' 分';
  $('etitle').textContent=(score>=900?'🏆 江湖钓神':score>=550?'🎣 资深钓手':score>=320?'🐟 夜钓达人':score>=150?'🌙 初入江湖':'🍃 姜太公本公')+` · 共钓 ${caught.length} 条`;
@@ -310,17 +393,27 @@ function start(){state='idle';score=0;caught=[];combo=0;timeLeft=60;started=fals
  $('end').classList.remove('show');$('tip').textContent='选好饵，点一下抛竿 🎣';updateHud();}
 document.querySelectorAll('.bait').forEach(btn=>btn.addEventListener('pointerdown',e=>{e.stopPropagation();
  bait=+btn.dataset.b;document.querySelectorAll('.bait').forEach(x=>x.classList.toggle('on',x===btn));beep(660,0.08,'triangle',0.08);}));
-addEventListener('pointerdown',()=>{started=true;
+let lookYaw=0,lookPitch=0,dragging=null;
+addEventListener('pointerdown',e=>{dragging={x:e.clientX,y:e.clientY,moved:0};});
+addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;
+ dragging.moved+=Math.abs(dx)+Math.abs(dy);
+ lookYaw=Math.max(-0.85,Math.min(0.85,lookYaw-dx*0.0032));
+ lookPitch=Math.max(-0.32,Math.min(0.38,lookPitch-dy*0.0022));
+ dragging.x=e.clientX;dragging.y=e.clientY;});
+addEventListener('pointerup',()=>{if(!dragging)return;const tap=dragging.moved<14;dragging=null;if(!tap)return;started=true;
  if(state==='idle')cast();else if(state==='bite')reel();
  else if(state==='fight'){tensionVel+=0.55;beep(880,0.05,'triangle',0.05);}
  else if(state==='wait')$('tip').textContent='别急，鱼还没咬钩…';});
+$('feed').addEventListener('pointerdown',e=>{e.stopPropagation();$('feed').style.display='none';
+ affection++;timeLeft+=3;catMode='eat';catT=0;beep(1180,0.16,'triangle',0.14);vibrate(40);
+ say('🐱 喵呜~ 谢谢你！好感+1，时间+3秒');updateHud();});
 $('again').addEventListener('click',e=>{e.stopPropagation();start();});
 const clock=new THREE.Clock();let elapsed=0;
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),0.05);elapsed+=dt;const t=elapsed;
  waterUniforms.uTime.value=t;
  if(started&&state!=='over'){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;endGame();}updateHud();}
  camera.position.x=Math.sin(t*0.42)*0.08;camera.position.y=2.25+Math.sin(t*0.75)*0.04;
- camera.lookAt(Math.sin(t*0.3)*0.35,1.15,-16);
+ camera.lookAt(Math.sin(lookYaw)*18+Math.sin(t*0.3)*0.3,1.15+lookPitch*9,-Math.cos(lookYaw)*18);
  const bend=state==='casting'?Math.sin(Math.min(castT,1)*Math.PI)*-0.58
   :state==='fight'?-0.42+Math.sin(t*9)*0.05:state==='reeling'?-0.38:state==='bite'?-0.3:Math.sin(t*1.25)*0.02;
  rod.rotation.x=-0.94+bend;rod.rotation.z=-0.33+Math.sin(t*0.9)*0.012;
@@ -365,6 +458,30 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
    pos.setXYZ(i,pos.getX(i)+v[0]*dt,pos.getY(i)+v[1]*dt,pos.getZ(i)+v[2]*dt);}
   pos.needsUpdate=true;p.material.opacity=0.95-p.userData.life*1.15;});
  for(let i=splashes.length-1;i>=0;i--)if(splashes[i].userData.life>0.85){scene.remove(splashes[i]);splashes.splice(i,1);}
+ uwFish.forEach(f=>{f.position.x+=f.userData.dir*f.userData.sp*dt;
+  f.position.y+=Math.sin(t*2+f.userData.ph)*dt*0.25;f.rotation.z=Math.sin(t*3.2+f.userData.ph)*0.14;
+  if(f.position.x>17){f.userData.dir=-1;f.rotation.y=Math.PI;}if(f.position.x<-17){f.userData.dir=1;f.rotation.y=0;}});
+ neighborArm.rotation.x=-0.85+Math.sin(t*1.1)*0.10;neighborRod.rotation.x=-1.02+Math.sin(t*1.1)*0.045;
+ neighbor.position.y=0.02+Math.sin(t*1.6)*0.015;
+ catT+=dt;
+ if(catMode==='play'){const a=t*0.55;
+  cat.position.set(3.9+Math.cos(a)*1.7,0.02+Math.abs(Math.sin(t*6))*0.06,3.0+Math.sin(a)*1.05);
+  cat.rotation.y=-a-Math.PI/2+Math.PI;
+  dog.position.set(3.9+Math.cos(a-0.85)*1.85,0.02+Math.abs(Math.sin(t*6.8+1))*0.07,3.0+Math.sin(a-0.85)*1.15);
+  dog.rotation.y=-(a-0.85)-Math.PI/2+Math.PI;
+  cat.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*11+i*1.7)*0.7);
+  dog.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*12+i*1.7)*0.7);
+  cat.userData.tail.rotation.z=Math.sin(t*4.5)*0.45;dog.userData.tail.rotation.z=Math.sin(t*9)*0.6;}
+ else if(catMode==='steal'){const k=Math.min(catT/0.85,1);
+  cat.position.lerpVectors(new THREE.Vector3(3.9,0.02,3.0),new THREE.Vector3(1.15,0.02,3.9),k);
+  cat.rotation.y=Math.atan2(-(3.9-3.0),1.15-3.9)+Math.PI/2;
+  cat.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*15+i*1.7)*0.8);
+  if(k>=1&&catT<0.95){say('🐱 小猫叼走了你的鱼！追不上了…');beep(980,0.14,'triangle',0.12);vibrate(60);}
+  if(catT>1.5){catMode='play';}}
+ else if(catMode==='eat'){cat.position.lerp(new THREE.Vector3(2.2,0.02,3.6),dt*3.5);cat.rotation.y=-2.2;
+  cat.userData.head.rotation.z=Math.sin(t*7)*0.16;cat.userData.tail.rotation.z=Math.sin(t*6)*0.55;
+  if(Math.random()<0.06)splash(cat.position.x,0.95,cat.position.z,3,0xff9db4);
+  if(catT>2.6){cat.userData.head.rotation.z=0;catMode='play';}}
  composer.render();}
 updateHud();animate();$('loading').style.display='none';
 </script></body></html>
